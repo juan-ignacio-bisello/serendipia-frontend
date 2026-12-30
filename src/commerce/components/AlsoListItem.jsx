@@ -78,7 +78,7 @@ const products = [
   // More products...
 ]
 
-export const AlsoListItem = ({ id, name, href, imageSrc, imageAlt, price, color }) => {
+export const AlsoListItem = () => {
 
   const dispatch = useDispatch();
 

@@ -16,3 +16,5 @@ export * from './components/ProductEdit';
 export * from './components/ProductModal';
 export * from './components/ProductCategoryPage';
 export * from './routes/AdminRoutes';
+export * from './page/NotFoundPage';
+export * from './page/ProductPage';

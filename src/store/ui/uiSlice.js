@@ -30,12 +30,8 @@ export const uiSlice = createSlice({
             }
         },
         decrement: ( state ) => {
-            if ( state.counter === 0 ) {
-                state.isCartWidgetEmpty = true;
-                return;
-            }
-            state.counter -= 1;
-            
+            if ( state.counter > 0 ) state.counter -= 1;
+            state.isCartWidgetEmpty = state.counter === 0;
         },
         reset: ( state ) => {
             state.counter = 0;

@@ -3,8 +3,8 @@ import { createSlice } from '@reduxjs/toolkit';
 export const authSlice = createSlice({
     name: 'auth',
     initialState: {
-        status: 'not-authenticated',    // authenticated-ADMIN  -- authenticated -- not-authenticated -- checking
-        user: {},
+        status: 'checking',    // checking -- authenticated -- not-authenticated
+        user: null,
         errorMessage: null,
     },
     reducers: {

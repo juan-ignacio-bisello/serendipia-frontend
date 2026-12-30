@@ -1,15 +1,15 @@
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route } from 'react-router-dom';
 import { AdminPanelPage, ProductEdit, ProductForm, ProductList } from '../';
 
 export const AdminRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<AdminPanelPage />}>
-        <Route index element={<h3>Seleccioná una acción del panel</h3>} />
+        <Route index element={<ProductList />} />
+        <Route path="list" element={<Navigate to="/product/admin" replace />} />
         <Route path="add" element={<ProductForm />} />
-        <Route path="list" element={<ProductList />} />
         <Route path="edit/:id" element={<ProductEdit />} />
-        <Route path="*" element={<p>Página no encontrada</p>} />
+        <Route path="*" element={<p className="text-Gray">Página no encontrada</p>} />
       </Route>
     </Routes>
   );

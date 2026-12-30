@@ -1,31 +1,37 @@
-import { useParams } from "react-router-dom"
-import { useProductStore } from "../../hooks/useProductStore";
-import { useEffect } from "react";
-
+import { useCallback, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useProductStore } from '../../hooks';
+import { getCategoryFromSlug } from '../../helpers';
+import { NotFoundPage } from '../page/NotFoundPage';
+import { PageSEO } from '../../routes/PageSEO';
+import { CategoryNav } from './CategoryNav';
+import { GridList } from './GridList';
 
 export const ProductCategoryPage = () => {
 
-    const { category } = useParams();
-    const { clothes, startLoadingProductsByCategory } = useProductStore();
+    const { category: slug } = useParams();
+    const category = getCategoryFromSlug( slug );
+    const { startLoadingProductsByCategory } = useProductStore();
+
+    const loadCategory = useCallback( () => {
+      if ( category ) startLoadingProductsByCategory( category );
+    }, [category, startLoadingProductsByCategory]);
 
     useEffect(() => {
-      if ( category )
-        startLoadingProductsByCategory(category);
-    }, [category]);
+      loadCategory();
+    }, [loadCategory]);
 
-    
+    if ( !category ) return <NotFoundPage />;
+
     return (
-      <div className="p-4">
-        <h2 className="text-2xl font-bold mb-4 capitalize">{category}</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {clothes.map(product => (
-            <div key={product._id} className="bg-white p-4 rounded shadow">
-              <img src={product.images?.[0]?.url || 'fallback.png'} alt={product.name}  className="w-full h-40 object-cover mb-2" />
-              <h3 className="text-lg font-semibold">{product.name}</h3>
-              <p className="text-gray-600">${product.price}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <>
+        <PageSEO
+          title={ `${ category } | Serendipia` }
+          description={ `${ category } en Serendipia: mirá los modelos, talles y precios disponibles.` }
+        />
+        <CategoryNav className="-mx-4 mb-6 overflow-x-auto px-4 pb-1 md:hidden" />
+        <h1 className="mb-6 font-display text-4xl text-Lime sm:text-5xl">{ category }</h1>
+        <GridList onRetry={ loadCategory } />
+      </>
     );
 };

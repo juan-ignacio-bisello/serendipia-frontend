@@ -1,61 +1,48 @@
-import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
-import { increment, setSelectedProduct } from '../../store';
-import { useProductStore, useUiStore } from '../../hooks';
+import PropTypes from 'prop-types';
+import { useProductStore } from '../../hooks';
+import { ProductCard } from './ProductCard';
 
-export const GridList = () => {
+const gridClass = 'grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
 
-  const { clothes, startLoadingProducts } = useProductStore();
-  const dispatch = useDispatch();
-  const { toggleItemModal } = useUiStore();
+export const GridList = ({ onRetry }) => {
 
-  useEffect(() => {
-    startLoadingProducts();
-  }, []);
+  const { clothes, status } = useProductStore();
 
-  const onAddToCart = () => {
-    dispatch( increment() );
-  };
-
-  const handlerSelectedProduct = ( product ) => {
-    dispatch( setSelectedProduct( product ) );
-    toggleItemModal();
+  if ( status === 'loading' ) {
+    return (
+      <div role="status" className={ gridClass }>
+        <span className="sr-only">Cargando productos...</span>
+        { Array.from({ length: 5 }, ( _, index ) => (
+          <div key={ index } className="panel overflow-hidden motion-safe:animate-pulse">
+            <div className="aspect-[3/4] bg-Line/50" />
+            <div className="space-y-3 p-4">
+              <div className="h-4 rounded bg-Line/50" />
+              <div className="h-4 w-1/2 rounded bg-Line/50" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   }
 
-  if (!Array.isArray(clothes)) {
-    return <div>Error: los productos no son válidos</div>;
+  if ( status === 'error' ) {
+    return (
+      <div role="alert" className="py-16 text-center">
+        <p className="mb-4 text-Gray">No pudimos cargar los productos.</p>
+        <button type="button" className="btn btn-secondary" onClick={ onRetry }>Reintentar</button>
+      </div>
+    );
   }
 
-  if (clothes.length === 0) {
-    return <div className="text-center py-6">Cargando productos...</div>;
+  if ( clothes.length === 0 ) {
+    return <p className="py-16 text-center text-Gray">Todavía no hay productos en esta sección.</p>;
   }
 
   return (
-    <div className="max-w-screen-xl mx-auto grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 p-4">
-      { clothes.map((product, index) => (
-        <div
-          key={product._id || index}
-          className="inline-block  sm:w-64 sm:min-h-96 bg-white rounded-xl p-4 flex-shrink-0 shadow-lg shadow-Pink justify-center items-center"
-        >
-          <img
-            className=' object-cover h-52 w-40 sm:h-80 sm:w-56 justify-center items-center '
-            key={product._id || index}
-            alt={ product.name || `Producto ${index + 1}` }
-            src={ product.images?.[0]?.url || `https://via.placeholder.com/250x150?text=Producto+${index + 1}` }
-            onClick={ () => handlerSelectedProduct( product ) }
-          />
-          
-
-          <h3 className="text-lg font-semibold">{product.name || `Producto ${index + 1}`}</h3>
-          <p className="text-gray-600">${product.price || `9${index}`}</p>
-          <button 
-            className="mt-2 w-full bg-lime-500 text-white py-2 rounded-md hover:bg-lime-600"
-            onClick={ onAddToCart }  
-          >
-            Agregar al carrito
-          </button>
-        </div>
-      ))}
+    <div className={ gridClass }>
+      { clothes.map( product => <ProductCard key={ product._id } product={ product } /> ) }
     </div>
   );
 };
+
+GridList.propTypes = { onRetry: PropTypes.func.isRequired };

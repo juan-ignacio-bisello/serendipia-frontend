@@ -1,9 +1,8 @@
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { useForm } from "../../hooks/useForm";
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from '../../hooks/useAuthStore';
-import Swal from 'sweetalert2';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuthStore, useForm } from '../../hooks';
+import { AuthLayout } from '../components/AuthLayout';
+import { TextField } from '../components/TextField';
 
 
 const loginFormFields = {
@@ -13,100 +12,46 @@ const loginFormFields = {
 
 export const LoginPage = () => {
 
-    const { startLogin, errorMessage } = useAuthStore();
+    const { startLogin } = useAuthStore();
     const { loginEmail, loginPassword, onInputChange } = useForm( loginFormFields );
+    const [ isSubmitting, setIsSubmitting ] = useState( false );
 
-    const navigate = useNavigate();
-
-
-    const handleHome = () => {
-      navigate('/');
-    };
-
-    const handleRegister = () => {
-      navigate('/auth/register');
-    };
-
-
-    const onSubmit = ( event ) => {
+    const onSubmit = async( event ) => {
       event.preventDefault();
 
-      startLogin({
-          email: loginEmail,
-          password: loginPassword
-        });
+      setIsSubmitting( true );
+      await startLogin({ email: loginEmail, password: loginPassword });
+      setIsSubmitting( false );
     }
 
-    useEffect(() => {
-      if ( errorMessage && typeof errorMessage === 'string' ) {
-        Swal.fire('Error en la autentificación', errorMessage, 'error' );
-      }
-    }, [errorMessage])
-    
-
     return (
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -50 }}
-          transition={{ duration: 0.3 }}
-          className="..."
-        >
-            <div className="flex size-2/3 place-content-center justify-self-center py-24">
-                <div className="table-row w-80 shadow-xl shadow-Gray justify-center rounded-lg p-28">
-                    <div className="flex-row">
-                        <h3 className="text-White text-2xl">Ingreso</h3>
-                        <form onSubmit={ onSubmit }>
-                            <div className="flex justify-center my-3">
-                                <input 
-                                    type="text"
-                                    className="text-gray-500 rounded-sm"
-                                    placeholder="Correo"
-                                    name="loginEmail"
-                                    value={ loginEmail }
-                                    onChange={ onInputChange }
-                                />
-                            </div>
-                            <div className="flex justify-center my-3">
-                                <input
-                                    type="password"
-                                    className="text-gray-500 rounded-sm"
-                                    placeholder="Contraseña"
-                                    name="loginPassword"
-                                    value={ loginPassword }
-                                    onChange={ onInputChange }
-                                />
-                            </div>
-                            <div>
-                                <button 
-                                    type="submit"
-                                    className="flex px-4 py-2 w-full justify-center text-lg"
-                                >Login</button>
-                            </div>
-                            {/* //TODO: GOOGLE AUTHENTICATION */}
+        <AuthLayout title="Ingresar">
+            <form onSubmit={ onSubmit } className="space-y-5">
+                <TextField
+                    label="Correo"
+                    type="email"
+                    name="loginEmail"
+                    autoComplete="email"
+                    value={ loginEmail }
+                    onChange={ onInputChange }
+                />
+                <TextField
+                    label="Contraseña"
+                    type="password"
+                    name="loginPassword"
+                    autoComplete="current-password"
+                    value={ loginPassword }
+                    onChange={ onInputChange }
+                />
+                <button type="submit" className="btn btn-primary w-full" disabled={ isSubmitting }>
+                    { isSubmitting ? 'Ingresando...' : 'Ingresar' }
+                </button>
+                {/* //TODO: GOOGLE AUTHENTICATION */}
+            </form>
 
-                        </form>
-
-                            <div className="flex justify-center mt-16 gap-4">
-                                <button 
-                                  className="flex px-4 py-2 w-full justify-center text-sm bg-Black text-Gray shadow shadow-Pink hover:shadow-lg hover:shadow-Pink"
-                                  onClick={ handleHome }
-                                >
-                                  Home
-                                </button>
-                                <button 
-                                  className="flex px-4 py-2 w-full justify-center text-sm bg-Black text-Gray shadow shadow-Pink hover:shadow-lg hover:shadow-Pink"
-                                  onClick={ handleRegister }
-                                >
-                                  Register
-                                </button>
-                            </div>
-
-                    </div>
-
-
-                </div>
-            </div>
-        </motion.div>
+            <p className="mt-6 text-center text-sm text-Gray">
+                ¿No tenés cuenta? <Link to="/auth/register" className="font-medium text-Pink underline underline-offset-4 hover:text-White">Registrate</Link>
+            </p>
+        </AuthLayout>
     )
 }

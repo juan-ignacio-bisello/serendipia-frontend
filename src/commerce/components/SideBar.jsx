@@ -1,112 +1,68 @@
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useAuthStore, useProductStore, useUiStore } from '../../hooks';
+import { Link } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
+import { useAuthStore, useUiStore } from '../../hooks';
+import { CATEGORIES, getCategoryPath } from '../../helpers';
+import { Dialog } from './Dialog';
+import { Icon } from './Icon';
 
+const linkClass = 'flex min-h-12 items-center gap-3 rounded-lg px-3 text-lg hover:bg-Surface hover:text-Pink';
 
 export const SideBar = () => {
-  const navigate = useNavigate();
 
-  const { startLoadingProducts, startLoadingProductsByCategory } = useProductStore();
   const { toggleSideBar, isSideBarOpen } = useUiStore();
-  const { status, startLogout } = useAuthStore();
+  const { status, user, startLogout } = useAuthStore();
 
-
-  const handleHome = () => {
-    navigate('/');
-    startLoadingProducts();
-  };
-
-  const handlerFilter = ( category ) => {
-    handleHome();
-    startLoadingProductsByCategory( category );
-  }
-
-  const handleRegister = () => {
-    navigate('/auth/register');
+  const onLogout = () => {
+    toggleSideBar();
+    startLogout();
   };
 
   return (
     <AnimatePresence>
-      {isSideBarOpen && (
-        <>
-            {/* Fondo oscuro */}
-            <motion.div
-                className="fixed inset-0 bg-Black bg-opacity-40 z-40 md:hidden"
-                onClick={ (e) => {
-                  e.stopPropagation();
-                  toggleSideBar();
-                } }
+      { isSideBarOpen && (
+        <Dialog
+          label="Menú"
+          onClose={ toggleSideBar }
+          className="ml-auto mr-0 h-dvh max-h-none w-72 max-w-[85vw] bg-Black"
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+        >
+          <div className="flex min-h-full flex-col p-4">
+            <button type="button" className="btn-icon self-end" aria-label="Cerrar menú" onClick={ toggleSideBar }>
+              <Icon name="close" />
+            </button>
 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-            />
+            <nav aria-label="Menú principal" className="mt-2 flex flex-col">
+              <Link to="/" className={ linkClass } onClick={ toggleSideBar }>Todo</Link>
+              { CATEGORIES.map( category => (
+                <Link key={ category } to={ getCategoryPath( category ) } className={ linkClass } onClick={ toggleSideBar }>
+                  { category }
+                </Link>
+              ))}
 
-            {/* Sidebar */}
-            <motion.div
-                className="fixed top-0 right-0 w-64 h-full bg-Black text-white z-50 p-4 shadow-lg shadow-White md:hidden"
+              <hr className="my-3 border-Line" />
 
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', stiffness: 100 }}
-            >
-                {/* Botón de cerrar */}
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation(); // previene propagación
-                    toggleSideBar();
-                  }}
-                  className="text-white text-3xl"
-                >
+              { user?.role === 'authenticated-ADMIN' && (
+                <Link to="/product/admin" className={ linkClass } onClick={ toggleSideBar }>Panel de administración</Link>
+              )}
 
-                  <span className="material-symbols-outlined  h-9 w-9">menu_open</span>
-                </button>
-
-                {/* Agregá tus ítems de navegación acá */}
-                <div className='mt-6 space-y-4'>
-                  {
-                    ( status !== 'authenticated' )
-                    ? (
-                      <div className='flex-1 flex justify-end items-center md:gap-x-4'>
-                        <button 
-                          className='block w-full h-9'
-                          onClick={ handleRegister }
-                        >
-                          <span className="material-symbols-outlined flex-1 flex justify-center items-center">
-                            account_circle
-                          </span>
-                        </button>
-                      </div>
-                    )
-                    : (
-                      <button
-                        className='block w-full h-9'
-                        onClick={ () => {
-                            startLogout();
-                            navigate('/');
-                          }
-                        }
-                      >
-                        <span className="material-symbols-outlined flex-1 flex justify-center items-center">
-                          logout
-                        </span>
-                      </button>
-                    )
-                  }
-                  
-                  <button className='block w-full h-9' onClick={ handleHome } >
-                    <span className="material-symbols-outlined">
-                      home
-                    </span>
+              { status === 'authenticated'
+                ? (
+                  <button type="button" className={ linkClass } onClick={ onLogout }>
+                    <Icon name="logout" /> Cerrar sesión
                   </button>
-                  <button className='block w-full h-9' onClick={ () => handlerFilter('Pantalones')}>Pantalones</button>
-                  <button className='block w-full h-9' onClick={ () => handlerFilter('Remeras')}>Remeras</button>
-                  <button className='block w-full h-9' onClick={ () => handlerFilter('Buzos')} >Buzos</button>
-                </div>
-                  
-            </motion.div>
-        </>
+                )
+                : (
+                  <Link to="/auth/login" className={ linkClass } onClick={ toggleSideBar }>
+                    <Icon name="user" /> Ingresar
+                  </Link>
+                )
+              }
+            </nav>
+          </div>
+        </Dialog>
       )}
     </AnimatePresence>
   )

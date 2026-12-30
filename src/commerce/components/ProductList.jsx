@@ -1,87 +1,95 @@
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useProductStore } from '../../hooks';
-import { useState } from 'react';
+import { CATEGORIES, confirmDelete, formatPrice, getErrorMessage, showError, showToast } from '../../helpers';
+import { ProductImage } from './ProductImage';
+
+const ALL = 'Todos';
 
 export const ProductList = () => {
-  
-  // Custom hook to access product store
-  const { clothes, startLoadingProducts, startDeletingProduct } = useProductStore();
-  const navigate = useNavigate();
 
-  const [ refresh, setRefresh ] = useState(false);
+  const { clothes, status, startLoadingProducts, startDeletingProduct } = useProductStore();
+  const [ filter, setFilter ] = useState( ALL );
 
   useEffect(() => {
     startLoadingProducts();
-  }, [refresh]);
+  }, [startLoadingProducts]);
 
-  if (!Array.isArray(clothes)) {
-    return <div>Error: los productos no son válidos</div>;
-  }
+  const handleDelete = async( product ) => {
 
-  if (clothes.length === 0) {
-    return <div className="text-center py-6">Cargando productos...</div>;
-  }
+    const isConfirmed = await confirmDelete(`¿Eliminar "${ product.name }"?`, 'También se borran sus fotos. No se puede deshacer.');
+    if ( !isConfirmed ) return;
 
-  const handleEdit = (id) => {
-    navigate(`/product/admin/edit/${id}`);
+    try {
+      await startDeletingProduct( product._id );
+      showToast( 'Producto eliminado' );
+    } catch (error) {
+      showError( 'No se pudo eliminar', getErrorMessage( error, 'Probá de nuevo.' ) );
+    }
   };
 
-  const handleDelete = async(id) => {
-    await startDeletingProduct(id);
-    setRefresh( prev => !prev );
-  };
+  if ( status === 'loading' ) return <p role="status" className="py-10 text-center text-Gray">Cargando productos...</p>;
 
+  if ( status === 'error' ) {
+    return (
+      <div role="alert" className="py-10 text-center">
+        <p className="mb-4 text-Gray">No pudimos cargar los productos.</p>
+        <button type="button" className="btn btn-secondary" onClick={ startLoadingProducts }>Reintentar</button>
+      </div>
+    );
+  }
+
+  const visibleProducts = filter === ALL ? clothes : clothes.filter( product => product.category === filter );
 
   return (
-    <div className="p-4">
-      <h2 className="text-2xl font-bold mb-4">Lista de Productos</h2>
-      <div className="overflow-x-auto">
-        <table className="min-w-full bg-white border border-gray-200 rounded-lg shadow-sm">
-          <thead>
-            <tr className="bg-gray-100 text-left">
-              <th className="px-4 py-2">Imagen</th>
-              <th className="px-4 py-2">Nombre</th>
-              <th className="px-4 py-2">Precio</th>
-              <th className="px-4 py-2">Stock</th>
-              <th className="px-4 py-2">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {clothes.map((product) => (
-              <tr 
-                key={product._id}  
-                className="border-t hover:bg-gray-50"
-              >
-                <td className="px-4 py-2">
-                  <img
-                    src={product.images?.[0]?.url || `https://via.placeholder.com/250x150?text=Producto+${index + 1}`}
-                    alt={product.name}
-                    className="w-16 h-16 object-cover rounded"
-                  />
-                </td>
-                <td className="px-4 py-2">{product.name}</td>
-                <td className="px-4 py-2">${product.price}</td>
-                <td className="px-4 py-2">{product.stock}</td>
-                <td className="px-4 py-2 space-x-2">
-                  <button
-                    onClick={() => handleEdit(product._id)}
-                    className="bg-blue-500 min-w-20 text-white px-3 py-1 rounded hover:bg-blue-600"
-                  >
+    <>
+      <div role="group" aria-label="Filtrar por categoría" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        { [ ALL, ...CATEGORIES ].map( option => (
+          <button
+            key={ option }
+            type="button"
+            aria-pressed={ filter === option }
+            className={ `chip ${ filter === option ? 'chip-active' : '' }` }
+            onClick={ () => setFilter( option ) }
+          >
+            { option }
+          </button>
+        ))}
+      </div>
+
+      { visibleProducts.length === 0
+        ? <p className="py-10 text-center text-Gray">No hay productos para mostrar.</p>
+        : (
+          <ul className="panel divide-y divide-Line">
+            { visibleProducts.map( product => (
+              <li key={ product._id } className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:flex-nowrap sm:p-4">
+                <ProductImage src={ product.images?.[0]?.url } alt={ product.name } className="h-16 w-14 shrink-0 rounded-md" />
+
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-medium leading-snug">{ product.name }</h2>
+                  <p className="text-sm text-Gray">{ product.category } · Talle { product.size }</p>
+                </div>
+
+                <div className="text-right tabular-nums sm:w-40">
+                  <p className="font-medium">{ formatPrice( product.price ) }</p>
+                  <p className={ `text-sm ${ product.stock > 0 ? 'text-Gray' : 'text-Danger' }` }>
+                    { product.stock > 0 ? `Stock: ${ product.stock }` : 'Sin stock' }
+                  </p>
+                </div>
+
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <Link to={ `/product/admin/edit/${ product._id }` } className="btn btn-secondary flex-1" aria-label={ `Editar ${ product.name }` }>
                     Editar
-                  </button>
-                  <button
-                    onClick={() => handleDelete(product._id)}
-                    className="bg-red-500 min-w-20 text-white px-3 py-1 rounded hover:bg-red-600"
-                  >
+                  </Link>
+                  <button type="button" className="btn btn-danger flex-1" aria-label={ `Eliminar ${ product.name }` } onClick={ () => handleDelete( product ) }>
                     Eliminar
                   </button>
-                </td>
-              </tr>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </ul>
+        )
+      }
+    </>
   );
 };

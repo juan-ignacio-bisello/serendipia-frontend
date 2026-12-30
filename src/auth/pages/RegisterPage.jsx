@@ -1,9 +1,8 @@
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { useForm } from "../../hooks/useForm";
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../../hooks/useAuthStore";
-import Swal from 'sweetalert2';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuthStore, useForm } from '../../hooks';
+import { AuthLayout } from '../components/AuthLayout';
+import { TextField } from '../components/TextField';
 
 
 const registerFormFields = {
@@ -13,131 +12,91 @@ const registerFormFields = {
     registerPassword2: '',
 }
 
+const PASSWORD_RULES = 'Mínimo 8 caracteres, con mayúscula, minúscula, número y un símbolo.';
+
+// Mismas reglas que Serendipia-backend/routes/auth.js
+const isStrongPassword = ( value ) =>
+    value.length >= 8 && [ /[A-Z]/, /[a-z]/, /[0-9]/, /[\W_]/ ].every( rule => rule.test( value ) );
+
+const formValidations = {
+    registerPassword:  [ isStrongPassword, PASSWORD_RULES ],
+    registerPassword2: [ ( value, form ) => value === form.registerPassword, 'Las contraseñas deben coincidir.' ],
+}
+
 export const RegisterPage = () => {
 
-    const { startRegister, errorMessage } = useAuthStore();
+    const { startRegister } = useAuthStore();
+    const [ isSubmitting, setIsSubmitting ] = useState( false );
+    const [ wasSubmitted, setWasSubmitted ] = useState( false );
 
     const { 
         registerName,
         registerEmail,
         registerPassword,
         registerPassword2,
+        registerPasswordValid,
+        registerPassword2Valid,
+        isFormValid,
         onInputChange 
-    } = useForm( registerFormFields );
+    } = useForm( registerFormFields, formValidations );
 
-    const navigate = useNavigate();
-
-    const handleHome = () => {
-      navigate('/');
-    };
-    const handleLogin = () => {
-      navigate('/auth/login');
-    };
-
-    const onSubmit = ( event ) => {
+    const onSubmit = async( event ) => {
       event.preventDefault();
 
-      if ( registerPassword !== registerPassword2 ) {
-        return Swal.fire('Error en el registro', 'Las contraseñas deben coincidir', 'error');
-      }
-      
-      startRegister({
-        name: registerName,
-        email: registerEmail,
-        password: registerPassword,
-        password2: registerPassword2
-      });
+      setWasSubmitted( true );
+      if ( !isFormValid ) return;
+
+      setIsSubmitting( true );
+      await startRegister({ name: registerName, email: registerEmail, password: registerPassword });
+      setIsSubmitting( false );
     }
 
-    useEffect(() => {
-          if ( errorMessage && typeof errorMessage === 'string' ) {
-            Swal.fire('Error en la autentificación', errorMessage, 'error' );
-          }
-        }, [errorMessage])
+    return (
+      <AuthLayout title="Crear cuenta">
+        <form onSubmit={ onSubmit } className="space-y-5">
+          <TextField
+            label="Nombre"
+            type="text"
+            name="registerName"
+            autoComplete="name"
+            value={ registerName }
+            onChange={ onInputChange }
+          />
+          <TextField
+            label="Correo"
+            type="email"
+            name="registerEmail"
+            autoComplete="email"
+            value={ registerEmail }
+            onChange={ onInputChange }
+          />
+          <TextField
+            label="Contraseña"
+            type="password"
+            name="registerPassword"
+            autoComplete="new-password"
+            hint={ PASSWORD_RULES }
+            error={ wasSubmitted ? registerPasswordValid : null }
+            value={ registerPassword }
+            onChange={ onInputChange }
+          />
+          <TextField
+            label="Repetir contraseña"
+            type="password"
+            name="registerPassword2"
+            autoComplete="new-password"
+            error={ wasSubmitted ? registerPassword2Valid : null }
+            value={ registerPassword2 }
+            onChange={ onInputChange }
+          />
+          <button type="submit" className="btn btn-primary w-full" disabled={ isSubmitting }>
+            { isSubmitting ? 'Creando cuenta...' : 'Crear cuenta' }
+          </button>
+        </form>
 
-  return (
-    <>
-      <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -50 }}
-          transition={{ duration: 0.3 }}
-          className="..."
-      >
-        <div className="flex size-2/3 place-content-center justify-self-center py-24">
-          <div className="table-row w-80 shadow-xl shadow-Gray justify-center rounded-lg p-28"> 
-            <h3 className="text-White text-2xl">Registro</h3>
-            <form onSubmit={ onSubmit}>
-              <div className="flex justify-center my-3">
-                <input
-                  type="text"
-                  className="text-gray-500 rounded-sm"
-                  placeholder=" Nombre"
-                  name="registerName"
-                  value={registerName}
-                  onChange={onInputChange}
-                />
-              </div>
-              <div className="flex justify-center my-3">
-                <input
-                  type="email"
-                  className="text-gray-500 rounded-sm"
-                  placeholder=" Correo"
-                  name="registerEmail"
-                  value={registerEmail}
-                  onChange={onInputChange}
-                />
-              </div>
-              <div className="flex justify-center my-3">
-                <input
-                  type="password"
-                  className="text-gray-500 rounded-sm"
-                  placeholder=" Contraseña"
-                  name="registerPassword"
-                  value={registerPassword}
-                  onChange={onInputChange}
-                />
-              </div>
-              <div className="flex justify-center my-3">
-                <input
-                  type="password"
-                  className="text-gray-500 rounded-sm"
-                  placeholder=" Repita la contraseña"
-                  name="registerPassword2"
-                  value={registerPassword2}
-                  onChange={onInputChange}
-                />
-              </div>
-              <div className="flex justify-center my-3">
-                <button 
-                  type="submit" 
-                  className="flex px-4 py-2 w-full justify-center text-lg"
-                >
-                  Register
-                </button>
-              </div>
-
-            </form>
-
-              <div className="flex justify-center mt-16 gap-4">
-
-                <button 
-                  className="flex px-4 py-2 w-full justify-center text-sm bg-Black text-Gray shadow shadow-Pink"
-                  onClick={ handleLogin }
-                >
-                  Login
-                </button>
-
-                <button 
-                  className="flex px-4 py-2 w-full justify-center text-sm bg-Black text-Gray shadow shadow-Pink"
-                  onClick={ handleHome }
-                >
-                  Home
-                </button>
-              </div>
-            </div>
-        </div>
-      </motion.div>
-    </>
-  )
+        <p className="mt-6 text-center text-sm text-Gray">
+          ¿Ya tenés cuenta? <Link to="/auth/login" className="font-medium text-Pink underline underline-offset-4 hover:text-White">Ingresá</Link>
+        </p>
+      </AuthLayout>
+    )
 }

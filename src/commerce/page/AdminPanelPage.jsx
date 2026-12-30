@@ -1,43 +1,20 @@
-import { Outlet, useNavigate } from 'react-router-dom';
-import { ProductList } from '../components/ProductList';
-import { useProductStore } from '../../hooks';
+import { Link, Outlet } from 'react-router-dom';
+import { Icon } from '../components/Icon';
 
 export const AdminPanelPage = () => {
 
-  const navigate = useNavigate();
-  const { startLoadingProducts, startLoadingProductsByCategory } = useProductStore();
-
-  const handlerAll = () => {
-    startLoadingProducts();
-  }
-
-  const handlerFilter = async( category ) => {
-    await startLoadingProductsByCategory( category );
-  }
-
   return (
-    <div className="p-4">
-      <h1 className="text-2xl font-bold mb-4">Panel de Administración</h1>
+    <>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">
+          <Link to="/product/admin" className="hover:text-Pink">Panel de administración</Link>
+        </h1>
+        <Link to="/product/admin/add" className="btn btn-primary">
+          <Icon name="plus" className="h-5 w-5" /> Agregar producto
+        </Link>
+      </div>
 
-      <div className="flex gap-4 mb-6">
-        <button className="btn flex w-24 h-8 items-center justify-center" onClick={() => navigate('add')} >Agregar</button>
-      </div>
-      
-      <h2 className="text-xl font-bold mb-4" >Filtros: </h2>
-      <div className="flex gap-4 mb-6">
-        <button className="btn flex w-24 h-8 items-center justify-center" onClick={ () => handlerAll()}>Todos</button>
-        <button className="btn flex w-24 h-8 items-center justify-center" onClick={ () => handlerFilter( 'Remeras' )}>Remeras</button>
-        <button className="btn flex w-24 h-8 items-center justify-center" onClick={ () => handlerFilter( 'Buzos' )}>Buzos</button>
-        <button className="btn flex w-24 h-8 items-center justify-center" onClick={ () => handlerFilter( 'Pantalones' )}>Pantalones</button>
-      </div>
-        
-      
-
-      <div>
-        <ProductList />
-      </div>
-      
       <Outlet />
-    </div>
+    </>
   );
 };
